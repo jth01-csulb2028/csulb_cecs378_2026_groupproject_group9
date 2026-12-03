@@ -187,13 +187,33 @@ def create_app(test_config=None):
         rows = get_db().execute("SELECT id, username, role, display_name FROM users").fetchall()
         return render_template("admin_users.html", rows=rows)
 
+    """ 3 flaws here:
+            1. an admin can change their own role, causing their instant loss of privleges
+            2. an admin can change the roles of other admins
+            3. admin role changes are not logged
+    """
     @app.get("/admin/users/<int:user_id>/role")
     @require_role("admin")
     def admin_change_role(user_id):
+        current_role = (get_db().execute("SELECT role FROM users WHERE id = ?", (user_id,)).fetchone())[0]
+        # flaw 1 fix:
+        if g.user["id"] == user_id: 
+            flash(f"Cannot change own role")
+            return redirect(url_for("admin_users"))
+
+        # flaw 2 fix, technically fixes flaw 1 as well:
+        if current_role == "admin": 
+            flash(f"Cannot change an admin's role")
+            return redirect(url_for("admin_users"))
+
         new_role = request.args.get("role", "")
         if new_role not in {"student", "officer", "admin"}:
             abort(400)
         get_db().execute("UPDATE users SET role = ? WHERE id = ?", (new_role, user_id))
+
+        # flaw 3 fix, 
+        get_db().execute("INSERT INTO audit_log (actor_id, action) VALUES (?, ?)", (g.user["id"], f"updated user_id {user_id} role from {current_role} to {new_role}"))
+        
         get_db().commit()
         flash(f"User {user_id} is now {new_role}.")
         return redirect(url_for("admin_users"))
