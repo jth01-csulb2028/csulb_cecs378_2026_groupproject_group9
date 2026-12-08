@@ -188,7 +188,7 @@ def create_app(test_config=None):
     @app.post("/admin/users/<int:user_id>/role")
     @require_role("admin")
     def admin_change_role(user_id):
-        new_role = request.args.get("role", "")
+        new_role = request.form.get("role")
         if new_role not in {"student", "officer", "admin"}:
             abort(400)
         get_db().execute("UPDATE users SET role = ? WHERE id = ?", (new_role, user_id))
