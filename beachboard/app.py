@@ -185,7 +185,7 @@ def create_app(test_config=None):
         rows = get_db().execute("SELECT id, username, role, display_name FROM users").fetchall()
         return render_template("admin_users.html", rows=rows)
 
-    @app.get("/admin/users/<int:user_id>/role")
+    @app.post("/admin/users/<int:user_id>/role")
     @require_role("admin")
     def admin_change_role(user_id):
         new_role = request.args.get("role", "")
