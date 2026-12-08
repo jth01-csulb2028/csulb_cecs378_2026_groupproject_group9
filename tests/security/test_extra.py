@@ -9,9 +9,9 @@ def test_role_change_get_request(client):
 
 
 def test_role_change_put_request(client, app):
-    assign_role = 'student'
+    assign_role = 'admin'
     login(client, "admin1")
-    response = client.post("/admin/users/2/role", query_string={"role": assign_role},)
+    response = client.post("/admin/users/2/role", data={"role": assign_role},)
     # response = post(client, "/admin/users", "/admin/users/2/role", {"role":"admin"},)
     assert response.status_code != 405, "PUT request rejected"
     with sqlite3.connect(app.config["DATABASE"]) as con:
