@@ -61,6 +61,7 @@ def test_g03_roster_requires_membership(client):
 
 # G4: application keys must come from the environment, not the source (Lecture 14)
 def test_g04_secrets_from_environment():
+    # test123 = "hello"
     source = (APP_DIR / "config.py").read_text()
     assert "beachboard-dev-2026" not in source
     assert "getenv" in source or "environ" in source
@@ -100,3 +101,11 @@ def test_g06_no_unused_pii(client):
     form = client.get("/profile").data
     assert b"date_of_birth" not in form
     assert b"government_id" not in form
+
+# def test_change_self_role(client):
+#     login(client, "admin1")
+#     post(client, "/admin/users", "/admin/users/4/role=student",
+#     )
+#     client.get("/admin/users/4/role=student")
+#     assert (get_db().execute("SELECT role FROM users WHERE id = 4")).fetchone())[0] == "admin"
+

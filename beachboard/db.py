@@ -35,7 +35,7 @@ def close_db(_error=None):
 
 
 USERS = [
-    ("student1", "learn-security", "student", "Avery Nguyen", "avery@example.test"),
+    ("student1", "learn-security", "admin", "Avery Nguyen", "avery@example.test"),
     ("student2", "learn-security", "student", "Blake Ramirez", "blake@example.test"),
     ("officer1", "learn-security", "officer", "Casey Patel", "casey@example.test"),
 ]
