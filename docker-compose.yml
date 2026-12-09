@@ -8,6 +8,8 @@ services:
       BEACHBOARD_DATABASE: /data/beachboard.sqlite
       BEACHBOARD_UPLOAD_DIR: /data/uploads
       MAIL_RELAY_PASSWORD: relay-Fall2026-synthetic
+      BEACHBOARD_SECRET_KEY: ${BEACHBOARD_SECRET_KEY}
+      BEACHBOARD_EXPORT_KEY: ${BEACHBOARD_EXPORT_KEY}
     volumes:
       - beachboard-data:/data
       - .:/app
