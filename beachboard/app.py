@@ -3,6 +3,7 @@
 import csv
 import io
 import os
+import secrets
 from pathlib import Path
 
 from flask import (
@@ -185,15 +186,48 @@ def create_app(test_config=None):
     @require_role("admin")
     def admin_users():
         rows = get_db().execute("SELECT id, username, role, display_name FROM users").fetchall()
-        return render_template("admin_users.html", rows=rows)
+        csrf_token = session.get("admin_role_csrf_token")
+        if csrf_token is None:
+            csrf_token = secrets.token_urlsafe(32)
+            session["admin_role_csrf_token"] = csrf_token
+        return render_template("admin_users.html", rows=rows, csrf_token=csrf_token)
 
-    @app.get("/admin/users/<int:user_id>/role")
+    @app.post("/admin/users/<int:user_id>/role")
     @require_role("admin")
     def admin_change_role(user_id):
-        new_role = request.args.get("role", "")
+        submitted_token = request.form.get("csrf_token", "")
+        expected_token = session.get("admin_role_csrf_token", "")
+        if not expected_token or not secrets.compare_digest(submitted_token, expected_token):
+            abort(400)
+
+        new_role = request.form.get("role", "")
         if new_role not in {"student", "officer", "admin"}:
             abort(400)
-        get_db().execute("UPDATE users SET role = ? WHERE id = ?", (new_role, user_id))
+
+        target = get_db().execute(
+            "SELECT role FROM users WHERE id = ?", (user_id,)
+        ).fetchone()
+        if target is None:
+            abort(404)
+        current_role = target["role"]
+
+        if g.user["id"] == user_id:
+            flash("Cannot change your own role.")
+            return redirect(url_for("admin_users"))
+
+        if current_role == "admin":
+            flash("Cannot change an admin's role.")
+            return redirect(url_for("admin_users"))
+
+        db = get_db()
+        db.execute("UPDATE users SET role = ? WHERE id = ?", (new_role, user_id))
+        db.execute(
+            "INSERT INTO audit_log (actor_id, action) VALUES (?, ?)",
+            (
+                g.user["id"],
+                f"updated user_id {user_id} role from {current_role} to {new_role}",
+            ),
+        )
         get_db().commit()
         flash(f"User {user_id} is now {new_role}.")
         return redirect(url_for("admin_users"))
