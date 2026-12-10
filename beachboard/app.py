@@ -19,6 +19,8 @@ from flask import (
     url_for,
 )
 
+from flask_wtf.csrf import CSRFProtect
+
 from . import config
 from .auth import load_user, login_required, require_role
 from .crypto_util import encrypt_export
@@ -44,6 +46,9 @@ def create_app(test_config=None):
     Path(app.config["UPLOAD_FOLDER"]).mkdir(parents=True, exist_ok=True)
     app.teardown_appcontext(close_db)
     app.before_request(load_user)
+    
+    csrf = CSRFProtect(app)
+    csrf.init_app(app)
 
     def club_role(club_id):
         if g.user is None:
