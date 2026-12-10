@@ -17,7 +17,6 @@ def test_admin_role_change_fake_csrf_token(client):
     response = client.post("/admin/users/2/role", data={"role": 'admin', "csrf_token": 'fake'},)
     assert response.status_code != 405, "PUT request denied"
     assert response.status_code == 400, "Fake CSRF token accepted by request"
-    # assert client.post("/admin/users/2/role", data={"role": 'admin', "csrf_token": 'fake'},).status_code == 400, "Fake token passed CSRF test"
 
 def test_admin_role_change_changes_role(client, app):
     target_assign_role = 'admin'
