@@ -3,6 +3,8 @@ from conftest import login, post
 import sqlite3
 import re
 
+
+############### U1 - Admin Role Change GET Tests ###############
 def test_admin_role_change_get_request(client):
     login(client, "admin1")
     thing = client.get("/admin/users/2/role")
@@ -45,3 +47,14 @@ def test_admin_role_change_changes_role(client, app):
 
     target_new_role = con.execute("SELECT role FROM users WHERE id = ?", (target_user_id,)).fetchone()[0]
     assert target_new_role == target_assign_role, "Role was not changed after request"
+
+############### U3 - HTTP Cookie Test ###############
+
+def test_session_cookie_httponly(client):
+    with client.session_transaction() as session:
+        session["user_id"] = 1
+
+    cookie = client.get_cookie("session")
+
+    assert cookie is not None
+    assert cookie.http_only, "Session cookie is missing HttpOnly"
