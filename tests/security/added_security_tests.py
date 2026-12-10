@@ -5,6 +5,11 @@ import re
 
 
 ############### U1 - Admin Role Change GET Tests ###############
+def _get_user_role(target_id, app):
+    with sqlite3.connect(app.config["DATABASE"]) as con:
+        con.row_factory = sqlite3.Row
+        return con.execute("SELECT role FROM users WHERE id = ?", (target_id,)).fetchone()[0]
+
 def test_admin_role_change_get_request(client):
     login(client, "admin1")
     thing = client.get("/admin/users/2/role")
@@ -24,9 +29,7 @@ def test_admin_role_change_changes_role(client, app):
     target_assign_role = 'admin'
     target_user_id = 2
 
-    with sqlite3.connect(app.config["DATABASE"]) as con:
-        con.row_factory = sqlite3.Row
-        target_old_role = con.execute("SELECT role FROM users WHERE id = ?", (target_user_id,)).fetchone()[0]
+    target_old_role = _get_user_role(target_user_id, app)
     
     if target_assign_role == target_old_role: target_assign_role = 'officer'
 
@@ -45,8 +48,12 @@ def test_admin_role_change_changes_role(client, app):
     assert response.status_code != 405, "PUT request denied"
     assert response.status_code == 302, "Role change request failed"
 
-    target_new_role = con.execute("SELECT role FROM users WHERE id = ?", (target_user_id,)).fetchone()[0]
+    target_new_role = _get_user_role(target_user_id, app)
     assert target_new_role == target_assign_role, "Role was not changed after request"
+
+    # Add old role back
+    client.post(f"/admin/users/{target_user_id}/role", data={"role": target_old_role, "csrf_token": match.group(1)},)
+
 
 ############### U3 - HTTP Cookie Test ###############
 
