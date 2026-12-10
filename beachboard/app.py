@@ -19,6 +19,8 @@ from flask import (
     url_for,
 )
 
+from flask_wtf.csrf import CSRFProtect
+
 from . import config
 from .auth import load_user, login_required, require_role
 from .crypto_util import encrypt_export
@@ -44,6 +46,9 @@ def create_app(test_config=None):
     Path(app.config["UPLOAD_FOLDER"]).mkdir(parents=True, exist_ok=True)
     app.teardown_appcontext(close_db)
     app.before_request(load_user)
+    
+    csrf = CSRFProtect(app)
+    csrf.init_app(app)
 
     def club_role(club_id):
         if g.user is None:
@@ -187,10 +192,10 @@ def create_app(test_config=None):
         rows = get_db().execute("SELECT id, username, role, display_name FROM users").fetchall()
         return render_template("admin_users.html", rows=rows)
 
-    @app.get("/admin/users/<int:user_id>/role")
+    @app.post("/admin/users/<int:user_id>/role")
     @require_role("admin")
     def admin_change_role(user_id):
-        new_role = request.args.get("role", "")
+        new_role = request.form.get("role")
         if new_role not in {"student", "officer", "admin"}:
             abort(400)
         get_db().execute("UPDATE users SET role = ? WHERE id = ?", (new_role, user_id))
