@@ -37,7 +37,11 @@ def create_app(test_config=None):
         UPLOAD_FOLDER=os.getenv(
             "BEACHBOARD_UPLOAD_DIR", str(Path(app.instance_path) / "uploads")
         ),
-        SESSION_COOKIE_HTTPONLY=False,
+        #Unannounced flow:
+        #session_cookie_httponly set to false, allowing client-side javascript to access the session cokkie
+        #Fix:
+        #set session_cookie_httponly to true
+        SESSION_COOKIE_HTTPONLY=True,
     )
     if test_config:
         app.config.update(test_config)
