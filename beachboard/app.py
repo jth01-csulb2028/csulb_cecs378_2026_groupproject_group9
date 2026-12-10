@@ -54,6 +54,12 @@ def create_app(test_config=None):
     csrf = CSRFProtect(app)
     csrf.init_app(app)
 
+    def _add_log(message):
+        get_db().execute(
+            "INSERT OR IGNORE INTO audit_log (actor_id, action) VALUES (?, ?)", (g.user["id"], message,)
+            )
+        get_db().commit()
+
     def club_role(club_id):
         if g.user is None:
             return None
@@ -129,6 +135,7 @@ def create_app(test_config=None):
             (request.form["description"], club_id),
         )
         get_db().commit()
+        _add_log(f"User {g.user['id']} updated club description of {club_id}")
         flash("Description updated.")
         return redirect(url_for("club_detail", club_id=club_id))
 
@@ -160,6 +167,7 @@ def create_app(test_config=None):
             (club_id, uploaded.filename, g.user["id"]),
         )
         get_db().commit()
+        _add_log(f"User {g.user['id']} uploaded document {abbrev_filename}")
         flash("Document uploaded.")
         return redirect(url_for("club_detail", club_id=club_id))
 
@@ -186,6 +194,7 @@ def create_app(test_config=None):
                 ),
             )
             get_db().commit()
+            _add_log(f"User {g.user['id']} updated their profile")
             flash("Profile updated.")
             return redirect(url_for("profile"))
         return render_template("profile.html")
@@ -200,6 +209,7 @@ def create_app(test_config=None):
     @require_role("admin")
     def admin_change_role(user_id):
         new_role = request.form.get("role")
+        _add_log(f"User {g.user['id']} requested change User {user_id} role to {new_role}")
         if new_role not in {"student", "officer", "admin"}:
             abort(400)
         get_db().execute("UPDATE users SET role = ? WHERE id = ?", (new_role, user_id))
@@ -210,6 +220,7 @@ def create_app(test_config=None):
     @app.get("/admin/export")
     @require_role("admin")
     def admin_export():
+        _add_log(f"User {g.user['id']} requested user export log")
         rows = get_db().execute(
             "SELECT username, role, display_name, email FROM users"
         ).fetchall()
