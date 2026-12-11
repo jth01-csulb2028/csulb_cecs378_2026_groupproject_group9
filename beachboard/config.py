@@ -12,6 +12,7 @@
 """
 
 import os
+import base64
 
-SECRET_KEY = f"{os.getenv('BEACHBOARD_SECRET_KEY')}"
-EXPORT_KEY = f"{os.getenv('BEACHBOARD_SECRET_KEY')}".encode("utf-8")
+SECRET_KEY = os.environ["BEACHBOARD_SECRET_KEY"]
+EXPORT_KEY = base64.b64decode(os.environ["BEACHBOARD_EXPORT_KEY"], validate=True)
