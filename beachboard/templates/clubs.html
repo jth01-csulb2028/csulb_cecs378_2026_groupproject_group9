@@ -3,6 +3,7 @@
 <h1>Campus clubs</h1>
 <form action="{{ url_for('search_clubs') }}" method="get" class="search">
   <input name="q" value="{{ query or '' }}" aria-label="Search clubs">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <button>Search</button>
 </form>
 <div class="grid">
